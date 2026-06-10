@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>APCS o711 裝飲料模擬器</title>
+    <style>
+        body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; background: #f4f4f9; }
+        .controls { margin-bottom: 20px; padding: 15px; background: white; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .input-group { margin: 5px 0; }
+        label { display: inline-block; width: 100px; }
+        input { width: 60px; }
+        
+        #cup-container { 
+            position: relative; width: 300px; height: 400px; 
+            display: flex; flex-direction: column-reverse; align-items: center;
+        }
+        /* 容器視覺樣式 */
+        .cup-part { border: 3px solid #333; border-top: none; position: relative; overflow: hidden; background: #eee; transition: all 0.3s; }
+        #part-bottom { border-bottom: 3px solid #333; }
+        
+        /* 水位樣式 */
+        .water { position: absolute; bottom: 0; width: 100%; background: rgba(52, 152, 219, 0.7); transition: height 0.5s ease-out; }
+        #max-change-info { margin-top: 15px; font-weight: bold; color: #e67e22; }
+    </style>
+</head>
+<body>
+
+<h2>裝飲料互動模擬器</h2>
+
+<div class="controls">
+    <div class="input-group">
+        <b>容器尺寸：</b><br>
+        <label>下層 w1:</label> <input type="number" id="w1" value="10"> cm | 
+        <label>高 h1:</label> <input type="number" id="h1" value="10"> cm
+    </div>
+    <div class="input-group">
+        <label>上層 w2:</label> <input type="number" id="w2" value="5"> cm | 
+        <label>高 h2:</label> <input type="number" id="h2" value="10"> cm
+    </div>
+    <hr>
+    <div class="input-group">
+        <b>倒入飲料：</b><br>
+        <label>每次水量 v:</label> <input type="number" id="v_input" value="100"> cm³
+        <button onclick="pourWater()">倒入飲料</button>
+        <button onclick="resetCup()">重設</button>
+    </div>
+</div>
+
+<div id="cup-container">
+    <div id="part-top" class="cup-part"><div id="water-top" class="water"></div></div>
+    <div id="part-bottom" class="cup-part"><div id="water-bottom" class="water"></div></div>
+</div>
+
+<div id="max-change-info">當前總高度：0 cm | 最大上升量：0 cm</div>
+
+<script>
+    let currentTotalVolume = 0;
+    let maxRise = 0;
+    let currentHeight = 0;
+
+    function updateCupVisuals() {
+        const w1 = parseInt(document.getElementById('w1').value);
+        const h1 = parseInt(document.getElementById('h1').value);
+        const w2 = parseInt(document.getElementById('w2').value);
+        const h2 = parseInt(document.getElementById('h2').value);
+
+        // 縮放比例（將 cm 轉為 px，方便顯示）
+        const scale = 15; 
+        const b = document.getElementById('part-bottom');
+        const t = document.getElementById('part-top');
+
+        b.style.width = (w1 * scale) + 'px';
+        b.style.height = (h1 * scale) + 'px';
+        t.style.width = (w2 * scale) + 'px';
+        t.style.height = (h2 * scale) + 'px';
+
+        // 計算水位
+        const v1_max = w1 * w1 * h1;
+        const v2_max = w2 * w2 * h2;
+        
+        let h_bottom_px = 0;
+        let h_top_px = 0;
+        let newTotalHeight = 0;
+
+        if (currentTotalVolume <= v1_max) {
+            newTotalHeight = currentTotalVolume / (w1 * w1);
+            h_bottom_px = newTotalHeight * scale;
+        } else {
+            h_bottom_px = h1 * scale;
+            let remainingV = Math.min(currentTotalVolume - v1_max, v2_max);
+            let topH = remainingV / (w2 * w2);
+            newTotalHeight = h1 + topH;
+            h_top_px = topH * scale;
+        }
+
+        document.getElementById('water-bottom').style.height = h_bottom_px + 'px';
+        document.getElementById('water-top').style.height = h_top_px + 'px';
+        
+        return newTotalHeight;
+    }
+
+    function pourWater() {
+        const v = parseInt(document.getElementById('v_input').value);
+        const w1 = parseInt(document.getElementById('w1').value);
+        const h1 = parseInt(document.getElementById('h1').value);
+        const w2 = parseInt(document.getElementById('w2').value);
+        const h2 = parseInt(document.getElementById('h2').value);
+        
+        const totalCapacity = (w1 * w1 * h1) + (w2 * w2 * h2);
+        const oldHeight = currentHeight;
+        
+        // 增加水量並限制在總容量內 [1]
+        currentTotalVolume = Math.min(currentTotalVolume + v, totalCapacity);
+        
+        // 更新視覺並獲取新高度
+        currentHeight = updateCupVisuals();
+        
+        // 計算上升量
+        let rise = currentHeight - oldHeight;
+        if (rise > maxRise) maxRise = rise;
+
+        document.getElementById('max-change-info').innerText = 
+            `當前總高度：${currentHeight.toFixed(1)} cm | 最大上升量：${maxRise.toFixed(1)} cm`;
+    }
+
+    function resetCup() {
+        currentTotalVolume = 0;
+        maxRise = 0;
+        currentHeight = 0;
+        updateCupVisuals();
+        document.getElementById('max-change-info').innerText = `當前總高度：0 cm | 最大上升量：0 cm`;
+    }
+
+    // 初始化畫面
+    window.onload = updateCupVisuals;
+</script>
+
+</body>
+</html>
